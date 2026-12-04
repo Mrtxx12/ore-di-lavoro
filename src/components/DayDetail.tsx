@@ -2,11 +2,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo } from 'react'
 import { db, deleteShift, makeShift, previousWorkedDay, saveShift } from '../db'
 import { useBackLayer } from '../hooks/useBackLayer'
-import { addDays, isWeekend, mondayOf, type ISODate } from '../lib/dates'
+import { addDays, isWeekend, type ISODate } from '../lib/dates'
 import { formatDuration, longDate } from '../lib/format'
 import { sortShifts } from '../lib/month'
 import { newId, type Settings, type Shift } from '../lib/model'
-import { splitWeek, weekDates, ZERO } from '../lib/overtime'
 import type { NameStat } from '../lib/suggest'
 import { findOverlaps, fromMinutes, grossMinutes, shiftMinutes, toMinutes } from '../lib/time'
 import { useDialogs } from './Dialogs'
@@ -25,19 +24,9 @@ export function DayDetail({ date, settings, places, people, onChangeDate, onClos
   useBackLayer(true, onClose)
   const { confirm, toast } = useDialogs()
   const fmt = settings.durationFormat
-  const monday = mondayOf(date)
-
-  const weekShifts = useLiveQuery(
-    () => db.shifts.where('date').between(monday, addDays(monday, 6), true, true).toArray(),
-    [monday],
-  )
-  const shifts = useMemo(() => sortShifts((weekShifts ?? []).filter((s) => s.date === date)), [weekShifts, date])
-
-  const split = useMemo(() => {
-    if (!weekShifts) return ZERO
-    const minutes = (d: ISODate) => weekShifts.filter((s) => s.date === d).reduce((a, s) => a + shiftMinutes(s), 0)
-    return splitWeek(weekDates(monday), minutes, settings.rules).get(date) ?? ZERO
-  }, [weekShifts, monday, date, settings.rules])
+  const dayShifts = useLiveQuery(() => db.shifts.where('date').equals(date).toArray(), [date])
+  const shifts = useMemo(() => sortShifts(dayShifts ?? []), [dayShifts])
+  const total = useMemo(() => shifts.reduce((a, s) => a + shiftMinutes(s), 0), [shifts])
 
   const overlapIdx = useMemo(() => new Set(findOverlaps(shifts).flat()), [shifts])
 
@@ -117,16 +106,13 @@ export function DayDetail({ date, settings, places, people, onChangeDate, onClos
 
       <div className="layer-body">
         <div className="card day-total">
-          <div className="big-number">{formatDuration(split.total, fmt)}</div>
-          <div className="split-line">
-            <span>Ordinarie {formatDuration(split.ordinary, fmt)}</span>
-            <span className={split.overtime ? 'ot' : ''}>Straordinarie {formatDuration(split.overtime, fmt)}</span>
-          </div>
+          <div className="month-total-label">Totale giorno</div>
+          <div className="big-number">{formatDuration(total, fmt)}</div>
         </div>
 
         {overlapIdx.size > 0 && <div className="banner banner-warn">⚠️ Alcuni turni di questo giorno si sovrappongono. Controlla gli orari.</div>}
 
-        {weekShifts && shifts.length === 0 && (
+        {dayShifts && shifts.length === 0 && (
           <div className="empty">
             <p>Nessun turno in questo giorno.</p>
           </div>

@@ -1,13 +1,13 @@
 # Ore di Lavoro
 
-App personale per registrare le ore di lavoro: turni, luoghi, persone, straordinari ed export PDF.
+App personale per registrare le ore di lavoro: turni, luoghi, persone, totali ed export PDF.
 È una **PWA**: si installa su Android da Chrome, funziona **completamente offline** e salva i dati
 **solo sul telefono** (IndexedDB). Niente account, niente server.
 
 - Vista per mese, giorni raggruppati in settimane (lun–dom), totale del mese in alto
 - Più turni al giorno, con pausa, luogo, persone e nota; i turni oltre la mezzanotte sono gestiti
 - Suggerimenti automatici per luoghi e persone; rinomina ed elimina dalle Impostazioni
-- Ore ordinarie e straordinarie con regole configurabili
+- Totali per giorno, settimana e mese; luoghi con le persone che c'erano
 - Export PDF del mese e backup JSON, condivisi con il menu di Android (WhatsApp, mail, Drive…)
 
 ---
@@ -86,41 +86,21 @@ di Dexie (`db.version(n+1)...upgrade()` in `src/db.ts`), mai cancellando il data
 - **Importa backup**: scegli il file → vedi quanti turni contiene → confermi → i dati attuali vengono sostituiti.
 - Se non fai un backup da più di 30 giorni compare un promemoria nella vista del mese.
 
-## Come si calcolano ore e straordinari
+## Come si calcolano le ore
 
 **Ore del turno** = fine − inizio − pausa. Se la fine è prima dell'inizio (es. 22:00–02:00) il turno
 finisce il giorno dopo: le ore contano **tutte sul giorno in cui il turno inizia**. Inizio = fine vale 0.
 Se due turni dello stesso giorno si sovrappongono l'app lo segnala (ma conta entrambi).
 
+Tutte le ore sono **ore normali**: non c'è distinzione tra ordinarie e straordinarie (anche oltre
+le 8 ore o nel weekend). Totali per giorno, per settimana e per mese.
+
 **Settimane**: da lunedì a domenica. Nella vista del mese e nel PDF le settimane a cavallo di due mesi
 mostrano e sommano **solo i giorni del mese**.
 
-**Straordinari** — tre regole, attivabili singolarmente in Impostazioni:
-
-| Regola | Effetto |
-| --- | --- |
-| Soglia giornaliera (es. 8h) | le ore del giorno oltre la soglia sono straordinarie |
-| Soglia settimanale (es. 40h) | le ore ordinarie della settimana oltre la soglia sono straordinarie |
-| Weekend tutto straordinario | sabato e domenica sono interamente straordinari |
-
-Ogni minuto viene classificato **una sola volta**, in quest'ordine, giorno per giorno da lunedì a domenica:
-
-1. **Weekend**: se la regola è attiva, sabato e domenica vanno tutti in straordinario e **non** contano
-   per la soglia settimanale.
-2. **Soglia giornaliera**: la parte oltre la soglia va in straordinario.
-3. **Soglia settimanale**: le ore rimaste ordinarie si sommano; quando la somma supera la soglia,
-   l'eccedenza diventa straordinaria (quindi lo straordinario settimanale cade sugli ultimi giorni lavorati).
-   Le ore già straordinarie per le regole 1 o 2 non vengono contate di nuovo.
-
-La soglia settimanale considera sempre **la settimana intera**, anche quando è a cavallo di due mesi:
-se lunedì 30 novembre hai lavorato 10h, quelle ore contano per la soglia della settimana 30/11–6/12,
-anche se il totale di dicembre somma solo i giorni dall'1 al 6.
-
-Esempi (soglia giornaliera 8h + settimanale 40h):
-
-- Lun–ven 10h al giorno → 2h/giorno straordinarie (giornaliera) = 10h; le ordinarie sono 5×8h = 40h,
-  quindi la settimanale non aggiunge nulla. Totale: 40h ordinarie + 10h straordinarie (non 20h).
-- Lun–ven 8h + sabato 4h → le 4h di sabato sono straordinarie (soglia settimanale già raggiunta).
+**Luoghi e persone**: nella vista del mese e nel PDF ogni giorno mostra una riga per luogo con le
+persone che c'erano in quel luogo (es. `Luogo 1: Daniele, Greg, Lore` e sotto `Luogo 2: Francesco`).
+Se lo stesso luogo compare in più turni, le persone vengono unite in una sola riga.
 
 ## Struttura del codice
 
@@ -129,8 +109,7 @@ src/
   lib/            logica pura, testata con Vitest
     time.ts         orari, durata, mezzanotte, sovrapposizioni, input orari
     dates.ts        date locali, settimane lun–dom, settimane a cavallo dei mesi
-    overtime.ts     ordinarie / straordinarie
-    month.ts        modello del mese (vista e PDF)
+    month.ts        modello del mese (vista e PDF), luoghi → persone
     suggest.ts      suggerimenti luoghi/persone, rinomina
     backupFormat.ts formato e validazione del backup
     format.ts       formati italiani (7h 30m / 7,50, "Lun 7", mesi)

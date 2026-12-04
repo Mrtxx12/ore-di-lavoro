@@ -61,11 +61,6 @@ export function parseBackup(text: string): BackupFile {
   const settings: Settings = {
     ...base,
     ...s,
-    rules: {
-      daily: { ...base.rules.daily, ...(s.rules?.daily ?? {}) },
-      weekly: { ...base.rules.weekly, ...(s.rules?.weekly ?? {}) },
-      weekendAll: Boolean(s.rules?.weekendAll ?? base.rules.weekendAll),
-    },
     hiddenPlaces: Array.isArray(s.hiddenPlaces) ? s.hiddenPlaces.map(String) : [],
     hiddenPeople: Array.isArray(s.hiddenPeople) ? s.hiddenPeople.map(String) : [],
   }

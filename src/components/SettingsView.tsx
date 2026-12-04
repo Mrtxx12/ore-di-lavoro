@@ -6,7 +6,6 @@ import { useInstallPrompt } from '../hooks/useInstallPrompt'
 import { BackupError } from '../lib/backupFormat'
 import { dateTimeLabel, shortDate } from '../lib/format'
 import type { Settings } from '../lib/model'
-import type { OvertimeRules } from '../lib/overtime'
 import type { NameStat } from '../lib/suggest'
 import { useDialogs } from './Dialogs'
 
@@ -24,11 +23,8 @@ export function SettingsView({ settings, places, people, persisted, onClose }: P
   const fileRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState(settings.name)
   const install = useInstallPrompt()
-  const rules = settings.rules
 
   useEffect(() => setName(settings.name), [settings.name])
-
-  const setRules = (patch: Partial<OvertimeRules>) => saveSettings({ rules: { ...rules, ...patch } })
 
   const doExport = async () => {
     const r = await exportBackup()
@@ -121,32 +117,6 @@ export function SettingsView({ settings, places, people, persisted, onClose }: P
           </div>
         </section>
 
-        <section className="card">
-          <h3>Straordinari</h3>
-          <RuleRow
-            label="Oltre una soglia giornaliera"
-            unit="ore al giorno"
-            enabled={rules.daily.enabled}
-            hours={rules.daily.hours}
-            onChange={(daily) => setRules({ daily })}
-          />
-          <RuleRow
-            label="Oltre una soglia settimanale"
-            unit="ore a settimana"
-            enabled={rules.weekly.enabled}
-            hours={rules.weekly.hours}
-            onChange={(weekly) => setRules({ weekly })}
-          />
-          <label className="toggle-row">
-            <span>Sabato e domenica tutto straordinario</span>
-            <input type="checkbox" className="switch" checked={rules.weekendAll} onChange={(e) => setRules({ weekendAll: e.target.checked })} />
-          </label>
-          <p className="hint">
-            Ogni ora conta una volta sola: prima il weekend, poi la soglia giornaliera, infine quella settimanale sulle ore rimaste
-            ordinarie.
-          </p>
-        </section>
-
         <NameSection title="Luoghi salvati" items={places} onRename={(n) => rename('place', n)} onDelete={(n) => remove('place', n)} />
         <NameSection title="Persone salvate" items={people} onRename={(n) => rename('person', n)} onDelete={(n) => remove('person', n)} />
 
@@ -191,43 +161,6 @@ export function SettingsView({ settings, places, people, persisted, onClose }: P
         </p>
         <div className="bottom-spacer" />
       </div>
-    </div>
-  )
-}
-
-function RuleRow(props: {
-  label: string
-  unit: string
-  enabled: boolean
-  hours: number
-  onChange: (v: { enabled: boolean; hours: number }) => void
-}) {
-  const [text, setText] = useState(String(props.hours).replace('.', ','))
-  useEffect(() => setText(String(props.hours).replace('.', ',')), [props.hours])
-  const commit = () => {
-    const v = Number(text.replace(',', '.'))
-    if (Number.isFinite(v) && v >= 0 && v <= 168) props.onChange({ enabled: props.enabled, hours: v })
-    else setText(String(props.hours).replace('.', ','))
-  }
-  return (
-    <div className="rule">
-      <label className="toggle-row">
-        <span>{props.label}</span>
-        <input type="checkbox" className="switch" checked={props.enabled} onChange={(e) => props.onChange({ enabled: e.target.checked, hours: props.hours })} />
-      </label>
-      {props.enabled && (
-        <div className="rule-value">
-          <input
-            className="input num-input"
-            inputMode="decimal"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          />
-          <span>{props.unit}</span>
-        </div>
-      )}
     </div>
   )
 }

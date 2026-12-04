@@ -1,6 +1,5 @@
 import type { ISODate } from './dates'
 import type { DurationFormat } from './format'
-import { DEFAULT_RULES, type OvertimeRules } from './overtime'
 
 export interface Shift {
   id: string
@@ -19,7 +18,6 @@ export interface Shift {
 export interface Settings {
   name: string
   durationFormat: DurationFormat
-  rules: OvertimeRules
   lastBackupAt: number | null
   firstUseAt: number
   backupSnoozeUntil: number | null
@@ -32,7 +30,6 @@ export function defaultSettings(now = Date.now()): Settings {
   return {
     name: '',
     durationFormat: 'hm',
-    rules: structuredClone(DEFAULT_RULES),
     lastBackupAt: null,
     firstUseAt: now,
     backupSnoozeUntil: null,

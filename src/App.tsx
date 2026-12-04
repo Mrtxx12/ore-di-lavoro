@@ -29,7 +29,7 @@ export default function App({ persisted }: { persisted: boolean | null }) {
   const { from, to } = monthGridRange(year, month0)
   const gridShifts = useLiveQuery(() => shiftsBetween(from, to), [from, to])
   const month = useMemo(
-    () => (gridShifts && settings ? buildMonth(year, month0, gridShifts, settings.rules) : undefined),
+    () => (gridShifts && settings ? buildMonth(year, month0, gridShifts) : undefined),
     [gridShifts, settings, year, month0],
   )
 
@@ -42,7 +42,7 @@ export default function App({ persisted }: { persisted: boolean | null }) {
 
   const exportPdf = async () => {
     if (!month || !settings) return
-    const blob = buildMonthPdf(month, settings.name, settings.durationFormat, settings.rules)
+    const blob = buildMonthPdf(month, settings.name, settings.durationFormat)
     const file = new File([blob], pdfFileName(month), { type: 'application/pdf' })
     const r = await shareOrDownload([file], `Ore ${monthLabel(year, month0)}`)
     if (r === 'downloaded') toast('PDF scaricato nella cartella Download')

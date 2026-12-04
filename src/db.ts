@@ -35,15 +35,8 @@ export const db = new OreDB()
 function mergeSettings(stored: Partial<Settings> | undefined): Settings {
   const base = defaultSettings()
   if (!stored) return base
-  return {
-    ...base,
-    ...stored,
-    rules: {
-      daily: { ...base.rules.daily, ...(stored.rules?.daily ?? {}) },
-      weekly: { ...base.rules.weekly, ...(stored.rules?.weekly ?? {}) },
-      weekendAll: stored.rules?.weekendAll ?? base.rules.weekendAll,
-    },
-  }
+  // Eventuali campi di versioni precedenti (es. regole straordinari) restano e vengono ignorati.
+  return { ...base, ...stored }
 }
 
 export async function getSettings(): Promise<Settings> {
